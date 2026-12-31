@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -11,23 +12,62 @@ const CENTER_FROM_TOP = 20;
 const BUTTON_SPACE = 124;
 
 function memory(kib) {
-    return kib >= 1048576
-        ? (kib / 1048576).toFixed(1) + ' GiB'
-        : Math.round(kib / 1024) + ' MiB';
+    // Keep the numeric part within four characters as the app grows.
+    const mib = Math.round(kib / 1024);
+    if (mib < 1000)
+        return mib + ' MiB';
+    const gib = kib / 1048576;
+    return gib.toFixed(gib < 99.95 ? 1 : 0) + ' GiB';
+}
+
+function addMetric(box, name, icon) {
+    const group = new St.BoxLayout({
+        style_class: 'window-pulse-metric window-pulse-' + name.toLowerCase(),
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    group.add_child(new St.Icon({
+        gicon: icon,
+        style_class: 'window-pulse-icon',
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
+    group.add_child(new St.Label({
+        style_class: 'window-pulse-caption',
+        text: name,
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
+    const value = new St.Label({
+        style_class: 'window-pulse-value',
+        text: '…',
+        x_expand: true,
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    group.add_child(value);
+    box.add_child(group);
+    return value;
 }
 
 // Keeping each readout inside its own window actor also handles stacking,
 // movement, workspace switches and minimize animations.
 class Readout {
-    constructor(actor, win, pid) {
-        this.actor = actor;
+    constructor(actor, win, pid, icons, settings) {
+        this._near = false;
         this.win = win;
         this.pid = pid;
         this.box = new St.BoxLayout({style_class: 'window-pulse', reactive: false});
-        this.cpu = new St.Label({style_class: 'window-pulse-cpu', text: 'CPU …'});
-        this.ram = new St.Label({style_class: 'window-pulse-ram', text: 'RAM …'});
-        this.box.add_child(this.cpu);
-        this.box.add_child(this.ram);
+        this.cpu = addMetric(this.box, 'CPU', icons.cpu);
+        this.box.add_child(new St.Widget({
+            style_class: 'window-pulse-divider',
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        this.ram = addMetric(this.box, 'RAM', icons.ram);
+        const syncScheme = () => {
+            if (settings.get_string('color-scheme') === 'prefer-dark')
+                this.box.remove_style_class_name('window-pulse-light');
+            else
+                this.box.add_style_class_name('window-pulse-light');
+        };
+        settings.connectObject('changed::color-scheme', syncScheme, this.box);
+        syncScheme();
         actor.add_child(this.box);
         win.connectObject('size-changed', () => this.place(),
             'notify::fullscreen', () => this.place(), this.box);
@@ -57,8 +97,8 @@ class Readout {
 
     update([kib, percent]) {
         const cpu = percent === null ? '…' : (percent > 0 && percent < 1 ? '<1%' : Math.round(percent) + '%');
-        this.cpu.text = 'CPU ' + cpu;
-        this.ram.text = 'RAM ' + memory(kib);
+        this.cpu.text = cpu;
+        this.ram.text = memory(kib);
         this.place();
     }
 
@@ -68,14 +108,26 @@ class Readout {
         const [left, top] = this.box.get_transformed_position();
         const near = x >= left - 10 && x <= left + this.box.width + 10 &&
             y >= top - 6 && y <= top + this.box.height + 6;
-        const opacity = near ? 0 : 255;
-        if (this.box.opacity !== opacity)
-            this.box.opacity = opacity;
+        if (near === this._near)
+            return;
+        this._near = near;
+        // Reveal tabs immediately and ease the numbers back in on departure.
+        this.box.ease({
+            opacity: near ? 0 : 255,
+            duration: near ? 0 : 110,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
     }
 }
 
 export default class WindowPulse extends Extension {
     enable() {
+        this._settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        const dir = this.dir.get_child('icons');
+        this._icons = {
+            cpu: new Gio.FileIcon({file: dir.get_child('processor-symbolic.svg')}),
+            ram: new Gio.FileIcon({file: dir.get_child('memory-symbolic.svg')}),
+        };
         this._entries = new Map();
         this._mapId = global.window_manager.connect('map', (_wm, actor) => {
             if (this._track(actor))
@@ -101,7 +153,7 @@ export default class WindowPulse extends Extension {
         if (!win || win.get_window_type() !== Meta.WindowType.NORMAL ||
             win.is_override_redirect() || win.is_skip_taskbar() || win.get_pid() <= 0)
             return;
-        const entry = new Readout(actor, win, win.get_pid());
+        const entry = new Readout(actor, win, win.get_pid(), this._icons, this._settings);
         this._entries.set(actor, entry);
         actor.connectObject('destroy', () => this._entries.delete(actor), entry.box);
         win.connectObject('unmanaged', () => {
@@ -201,5 +253,7 @@ export default class WindowPulse extends Extension {
             entry.box.destroy();
         this._entries.clear();
         this._entries = null;
+        this._icons = null;
+        this._settings = null;
     }
 }

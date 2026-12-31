@@ -16,6 +16,8 @@ function check(condition, message) {
 export async function run() {
     check(GLib.getenv('GSETTINGS_BACKEND') === 'keyfile', 'isolated settings');
     Main.overview.hide();
+    const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    settings.set_string('color-scheme', 'prefer-dark');
     new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'})
         .set_string('button-layout', ':minimize,maximize,close');
     await Scripting.createTestWindow({width: 1140, height: 490, redraws: true});
@@ -34,14 +36,35 @@ export async function run() {
     check(box.width <= 206 && box.height <= 30, 'fits marked area');
     print('Stats', entry.cpu.text, entry.ram.text, box.width, box.height);
     check(entry.cpu.text.includes('%') && entry.ram.text.includes('iB'), 'live values');
-    const stream = Gio.File.new_for_path(GLib.getenv('PULSE_SHOT')).replace(null, false,
-        Gio.FileCreateFlags.NONE, null);
-    const shot = new Shell.Screenshot();
-    await shot.screenshot_area(frame.x+frame.width-427, frame.y, 427, 40, stream);
-    stream.close(null);
+    async function capture(path) {
+        const stream = Gio.File.new_for_path(path).replace(null, false,
+            Gio.FileCreateFlags.NONE, null);
+        const shot = new Shell.Screenshot();
+        await shot.screenshot_area(frame.x+frame.width-427, frame.y, 427, 37, stream);
+        stream.close(null);
+    }
+    const preview = GLib.getenv('PULSE_SHOT');
+    await capture(preview);
+    const width = box.width;
+    const samples = [[1572864, 2], [999 * 1024, 100], [15 * 1048576, 93], [65536, 0.5]];
+    for (const [kib, cpu] of samples) {
+        entry.update([kib, cpu]);
+        await Scripting.sleep(120);
+        check(box.width === width, 'stable width for ' + cpu + '% CPU');
+        if (cpu === 2 || cpu === 100)
+            await capture(preview + '.' + cpu + '.png');
+    }
+    settings.set_string('color-scheme', 'prefer-light');
+    await Scripting.sleep(500);
+    await capture(preview + '.light.png');
+    check(box.has_style_class_name('window-pulse-light'), 'light appearance');
+    settings.set_string('color-scheme', 'prefer-dark');
+    await Scripting.sleep(300);
+    check(!box.has_style_class_name('window-pulse-light'), 'dark appearance');
     entry.revealControls(x + 20, y + 10);
     check(box.opacity === 0, 'reveal covered tabs');
     entry.revealControls(0, 0);
+    await Scripting.sleep(220);
     check(box.opacity === 255, 'restore overlay');
     win.maximize();
     await Scripting.sleep(700);

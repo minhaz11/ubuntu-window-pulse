@@ -1,20 +1,39 @@
 .window-pulse {
-    background-color: rgba(24, 28, 36, 0.96);
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    padding: 4px 10px;
-    spacing: 10px;
+    background-color: rgba(46, 47, 50, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+    padding: 4px 7px;
+    spacing: 6px;
     font-family: "Ubuntu Sans", sans-serif;
+    color: rgb(250, 250, 251);
+}
+.window-pulse-metric { spacing: 4px; }
+.window-pulse-cpu { min-width: 78px; }
+.window-pulse-ram { min-width: 98px; }
+.window-pulse-icon { icon-size: 16px; }
+.window-pulse-cpu .window-pulse-icon { color: rgb(109, 223, 193); }
+.window-pulse-ram .window-pulse-icon { color: rgb(174, 181, 255); }
+.window-pulse-caption {
+    color: rgb(193, 195, 202);
+    font-weight: 500;
+    font-size: 11px;
+}
+.window-pulse-value {
+    text-align: center;
     font-weight: 600;
     font-size: 12px;
 }
-.window-pulse-cpu {
-    min-width: 62px;
-    text-align: center;
-    color: rgb(117, 241, 204);
+.window-pulse-divider {
+    width: 1px;
+    height: 14px;
+    background-color: rgba(255, 255, 255, 0.17);
 }
-.window-pulse-ram {
-    min-width: 90px;
-    text-align: center;
-    color: rgb(210, 192, 255);
+.window-pulse-light {
+    background-color: rgba(249, 249, 250, 0.98);
+    border-color: rgba(0, 0, 0, 0.13);
+    color: rgb(30, 31, 36);
 }
+.window-pulse-light .window-pulse-caption { color: rgb(89, 92, 100); }
+.window-pulse-light .window-pulse-cpu .window-pulse-icon { color: rgb(0, 119, 97); }
+.window-pulse-light .window-pulse-ram .window-pulse-icon { color: rgb(81, 85, 180); }
+.window-pulse-light .window-pulse-divider { background-color: rgba(0, 0, 0, 0.16); }

@@ -4,6 +4,8 @@ Window Pulse shows live CPU and RAM usage beside each application's window contr
 
 ![GNOME test window with Window Pulse](preview.png)
 
+The readout follows your GNOME light or dark appearance. The chip and memory icons distinguish the metrics, and the divider stays in place as the numbers change.
+
 ## Installation guide
 
 ### 1. Check compatibility
@@ -33,7 +35,7 @@ Clone the repository and build the extension. If you already have the source, op
 ```sh
 git clone https://github.com/minhaz11/ubuntu-window-pulse.git
 cd ubuntu-window-pulse
-gnome-extensions pack --extra-source=collector.py window-pulse@desk-pulse.local
+gnome-extensions pack --extra-source=collector.py --extra-source=icons window-pulse@desk-pulse.local
 ```
 
 The command creates **`window-pulse@desk-pulse.local.shell-extension.zip`** in the current folder. The GitHub **Download ZIP** contains the source tree. If you downloaded that archive, extract it and run the pack command inside the extracted folder to create the installable ZIP.
@@ -78,7 +80,7 @@ From your existing Git clone, fetch changes and rebuild the ZIP.
 
 ```sh
 git pull --ff-only
-gnome-extensions pack --force --extra-source=collector.py window-pulse@desk-pulse.local
+gnome-extensions pack --force --extra-source=collector.py --extra-source=icons window-pulse@desk-pulse.local
 ```
 
 If someone sent you an updated extension ZIP, skip the build. From the folder with the new ZIP, replace the installed copy.
