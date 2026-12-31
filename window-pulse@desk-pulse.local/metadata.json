@@ -1,0 +1,7 @@
+{
+  "uuid": "window-pulse@desk-pulse.local",
+  "name": "Window Pulse",
+  "description": "Live CPU and memory use for each application, beside its window controls.",
+  "shell-version": ["50"],
+  "version": 1
+}

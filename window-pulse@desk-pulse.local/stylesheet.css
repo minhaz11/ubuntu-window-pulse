@@ -1,0 +1,20 @@
+.window-pulse {
+    background-color: rgba(24, 28, 36, 0.96);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 4px 10px;
+    spacing: 10px;
+    font-family: "Ubuntu Sans", sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+}
+.window-pulse-cpu {
+    min-width: 62px;
+    text-align: center;
+    color: rgb(117, 241, 204);
+}
+.window-pulse-ram {
+    min-width: 90px;
+    text-align: center;
+    color: rgb(210, 192, 255);
+}
